@@ -50,6 +50,15 @@ formatter = logging.Formatter('%(asctime)s | %(name)s | %(levelname)s | %(messag
 console_handler.setFormatter(formatter)
 logger.addHandler(console_handler)
 
+# set a switch for whether to use the database or not
+use_database = True
+
+# set the current date for saving results
+current_date = dt.now().strftime("%Y-%m-%d")
+
+# set a read date for the data to be read in
+read_date = "2026-11-26"  # adjust this date as needed
+
 ################## SQL database stuff ##############################
 
 # set global conditions for app and computer name
@@ -140,10 +149,10 @@ def gantt_plotter(sql_engine):
     
 
     # # grab the sites from the gantt_dates csv
-    # sites_df = pd.read_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_gantt_dates.csv', encoding='utf-8')
+    # sites_df = pd.read_csv(rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_gantt_dates.csv', encoding='utf-8')
   
     # # grab the sites and trends from the annual summary
-    # annual_summary_df = pd.read_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_annual_M-K_results_2025-10-02.csv', encoding='utf-8')
+    # annual_summary_df = pd.read_csv(rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_annual_M-K_results_2025-10-02.csv', encoding='utf-8')
 
 
     # # clean up SITE names
@@ -172,9 +181,9 @@ def gantt_plotter(sql_engine):
     # # # # replace 'ipcc_region' where '*Europe*' in 'ipcc_region' with 'Europe'
     # merged_df['ipcc_region'] = merged_df['ipcc_region'].replace(r'.*Europe', 'Europe', regex=True)
 
-    # merged_df.to_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_gantt_data_merged.csv', index=False, encoding='utf-8')
+    # merged_df.to_csv(rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_gantt_data_merged.csv', index=False, encoding='utf-8')
 
-    merged_df = pd.read_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_gantt_data_merged.csv', encoding='utf-8')
+    merged_df = pd.read_csv(rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_gantt_data_merged.csv', encoding='utf-8')
 
 
     # set the start_dt and end_dt to datetime
@@ -196,7 +205,7 @@ def gantt_plotter(sql_engine):
     merged_df['line_color'] = merged_df['ANNUAL TREND'].map(trend_colors)
 
     # grab the country-codes
-    country_code_df = pd.read_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\iso_2digit_alpha_country_codes.csv', encoding='utf-8')
+    country_code_df = pd.read_csv(rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\iso_2digit_alpha_country_codes.csv', encoding='utf-8')
 
     # merge the two dfs together on 'country'
     merged_df = merged_df.merge(country_code_df, left_on  = 'COUNTRY', right_on = 'country', how = 'left')
@@ -253,125 +262,227 @@ def gantt_plotter(sql_engine):
         handles = [Patch(color=c, label=trend) for trend, c in trend_colors.items()]
         ax.legend(handles=handles, title="TGM Trend", bbox_to_anchor=(1.05, 1), loc="upper left")
         plt.tight_layout()
-        out_dir = r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots'
+        out_dir = rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots'
         outfile = os.path.join(out_dir, f"tgm_gantt_chart_{region}.png")
         plt.savefig(outfile)
         plt.close()
 
 
-def table_pivot():
-    # read in the tgm daily averages
-    tgm_df = pd.read_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_daily_averages.csv', index_col=0, encoding='utf-8')
-    tgm_df.index = pd.to_datetime(tgm_df.index)
-    tgm_df.drop(columns = ['country', 'species'], inplace=True)
+# def table_pivot():
+#     # read in the tgm daily averages
+#     tgm_df = pd.read_csv(rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_daily_averages.csv', index_col=0, encoding='utf-8')
+#     tgm_df.index = pd.to_datetime(tgm_df.index)
+#     tgm_df.drop(columns = ['country', 'species'], inplace=True)
 
-    # pivot the dataframe to have sites as columns and dates as index
-    tgm_pivot_df = tgm_df.pivot_table(index="date", columns="site", values="daily_avg", aggfunc='first')
+#     # pivot the dataframe to have sites as columns and dates as index
+#     tgm_pivot_df = tgm_df.pivot_table(index="date", columns="site", values="concentration", aggfunc='first')
 
-    # Reindex to full daily range
-    full_range = pd.date_range(start=tgm_pivot_df.index.min(), end=tgm_pivot_df.index.max(), freq="D")
-    tgm_pivot_df = tgm_pivot_df.reindex(full_range)
+#     # Reindex to full daily range
+#     full_range = pd.date_range(start=tgm_pivot_df.index.min(), end=tgm_pivot_df.index.max(), freq="D")
+#     tgm_pivot_df = tgm_pivot_df.reindex(full_range)
 
-    # Rename index for clarity
-    tgm_pivot_df.index.name = "date"
+#     # Rename index for clarity
+#     tgm_pivot_df.index.name = "date"
 
-    # save the pivoted dataframe to a new CSV file
-    tgm_pivot_df.to_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_daily_averages_pivoted.csv', encoding='utf-8')
-    print(tgm_pivot_df.head())
+#     # save the pivoted dataframe to a new CSV file
+#     tgm_pivot_df.to_csv(rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_daily_averages_pivoted.csv', encoding='utf-8')
+#     print(tgm_pivot_df.head())
 
-def daily_averaging():
-    raw_data_df = pd.read_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_full_output.csv', index_col=0, encoding='utf-8')
+def daily_averaging(sql_engine):
+    # SQL query to get daily averages
+    sql_data_query = """
+        WITH site_species AS (
+        SELECT
+            site,
+            CASE
+                WHEN BOOL_OR(species = 'TGM') THEN 'TGM'
+                ELSE 'GEM'
+            END AS selected_species
+        FROM hgee_active
+        WHERE matrix = 'air'
+        AND species IN ('TGM', 'GEM')
+        GROUP BY site
+    ),
 
-    target_df = pd.read_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\daily_average_targets.csv', encoding='utf-8')
+    selected_obs AS (
+        SELECT
+            h.site,
+            h.datetime::date AS datetime,
+            h.concentration
+        FROM hgee_active h
+        JOIN site_species s
+            ON h.site = s.site
+        AND h.species = s.selected_species
+        WHERE h.matrix = 'air'
+    ),
 
-    # create a dictionary from the target dataframe for easy lookup
-    target_dict = target_df.set_index('site')['target_count'].to_dict()
+    daily_stats AS (
+        SELECT
+            site,
+            datetime,
+            COUNT(*) AS total_count,
 
-    # Ensure datetime is parsed
-    raw_data_df["datetime"] = pd.to_datetime(raw_data_df["datetime"])
+            COUNT(concentration) FILTER (
+                WHERE concentration >= 0
+            ) AS valid_count,
 
-    default_threshold = 18
-    daily_results = {}
+            AVG(concentration) FILTER (
+                WHERE concentration >= 0
+            ) AS daily_mean
 
-    # Build a global date range (min→max across all sites)
-    global_min = raw_data_df["datetime"].min().normalize()
-    global_max = raw_data_df["datetime"].max().normalize()
-    global_index = pd.date_range(global_min, global_max, freq="D")
+        FROM selected_obs
+        GROUP BY site, datetime
+    ),
 
-    for site, site_df in raw_data_df.groupby("site"):
-        site_df = site_df.set_index("datetime").sort_index()
-        site_df.index = site_df.index.normalize()
-        site_df['concentration'] = site_df['concentration'].where(site_df['concentration'] >= 0, np.nan)
+    daily_count_frequency AS (
+        SELECT
+            site,
+            DATE_TRUNC('month', datetime)::date AS month,
+            total_count,
+            COUNT(*) AS frequency
+        FROM daily_stats
+        GROUP BY
+            site,
+            DATE_TRUNC('month', datetime),
+            total_count
+    ),
 
-        print (site_df.head())
+    monthly_frequency AS (
+        SELECT DISTINCT ON (site, month)
+            site,
+            month,
+            total_count AS expected_count
+        FROM daily_count_frequency
+        ORDER BY
+            site,
+            month,
+            frequency DESC,
+            total_count DESC
+    )
 
-        # Daily mean + count
-        daily = site_df["concentration"].resample("D").agg(["mean", "count"])
-        
-        # Site-specific threshold
-        count_threshold = target_dict.get(site, default_threshold)
-        
-        # Mask means below threshold
-        daily.loc[daily["count"] < count_threshold, "mean"] = pd.NA
-        
-        # Reindex to global index
-        daily = daily.reindex(global_index)
-        
-        # Store under site key
-        daily_results[site] = daily
+    SELECT
+        d.site,
+        d.datetime AS datetime,
+        CASE
+            WHEN d.valid_count >= CEIL(f.expected_count * 2.0 / 3.0)
+            THEN d.daily_mean
+            ELSE NULL
+        END AS concentration
 
-        # drop the count column for final output
-        daily_results[site] = daily_results[site].drop(columns=['count'])
+    FROM daily_stats d
+    JOIN monthly_frequency f
+        ON d.site = f.site
+    AND DATE_TRUNC('month', d.datetime)::date = f.month
 
-    # Concatenate with hierarchical columns (site → ["mean","count"])
-    result_df = pd.concat(daily_results, axis=1)
+    ORDER BY d.site, d.datetime;
+    """
+
+    # Execute data upload and fetch daily averages
+    try:
+        with sql_engine.connect() as conn:
+            if use_database:
+                # data extraction from the database
+                daily_df = pd.read_sql_query(sql_data_query, conn)
+            else:
+                # read in the current csv file
+                daily_df = pd.read_csv(rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_daily_averages_{read_date}.csv', index_col=0, encoding='utf-8')
+            logger.info(f"Fetched daily data with {len(daily_df)} records.")
+    except Exception as e:
+        logger.error(f"Error occurred while fetching daily data: {e}")
+        return
+
+    if daily_df.empty:
+        logger.info("No daily concentration data returned.")
+        return
+
+    # Ensure dates are datetime
+    daily_df["datetime"] = pd.to_datetime(daily_df["datetime"])
+
+    # save the daily averages to a CSV for record-keeping
+    daily_df.to_csv(
+        rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_daily_averages_{current_date}.csv',
+        encoding='utf-8'
+    )
+
+    # Build global date range across all selected observations
+    global_min = daily_df["datetime"].min()
+    global_max = daily_df["datetime"].max()
+
+    global_index = pd.date_range(
+        start=global_min,
+        end=global_max,
+        freq="D"
+    )
+
+    # Pivot: dates as rows, sites as columns
+    daily_average_table_df = daily_df.pivot(
+        index="datetime",
+        columns="site",
+        values="concentration"
+    )
+
+    # Reindex to full global date range
+    daily_average_table_df = daily_average_table_df.reindex(global_index)
+
+    daily_average_table_df.index.name = "date"
 
     # Flatten index to yyyy-mm-dd
-    result_df.index = result_df.index.date
-
-    print(result_df.head(15))
-    result_df.to_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_daily_averages.csv', encoding='utf-8')
+    daily_average_table_df.index = daily_average_table_df.index.date
 
 
-def monthly_average():
-    raw_data_df = pd.read_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_full_output_2025-10-02.csv', index_col=0, encoding='utf-8')
-    raw_data_df["datetime"] = pd.to_datetime(raw_data_df["datetime"])
-    raw_data_df['concentration'] = raw_data_df['concentration'].where(raw_data_df['concentration'] >= 0, np.nan)
+    # Save daily averages
+    daily_average_table_df.to_csv(
+        rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_daily_average_table_{current_date}.csv',
+        encoding='utf-8'
+    )
+
+    # Return results for subsequent analysis
+    return daily_df, daily_average_table_df
+
+def monthly_average(sql_engine):
+    # Load daily average data
+    daily_df, daily_average_table_df = daily_averaging(sql_engine)
 
     # Build a global date range (min→max across all sites)
-    global_min = raw_data_df["datetime"].min().normalize()
-    global_max = raw_data_df["datetime"].max().normalize()
+    global_min = daily_df["datetime"].min().normalize()
+    global_max = daily_df["datetime"].max().normalize()
     global_index = pd.date_range(global_min, global_max, freq="ME")
 
     monthly_results = {}
     # group by site
-    for site, site_df in raw_data_df.groupby('site'):
+    for site, site_df in daily_df.groupby('site'):
         # do a monthly mean
-        monthly_mean = site_df.resample('M', on='datetime').mean()
+        monthly_mean = site_df.resample('ME', on='datetime').mean()
         monthly_mean = monthly_mean.reindex(global_index)
         # Store under site key
         monthly_results[site] = monthly_mean
     
     # Concatenate with hierarchical columns (site → ["mean","count"])
-    result_df = pd.concat(monthly_results, axis=1)
+    monthly_average_table_df = pd.concat(monthly_results, axis=1)
 
     # Flatten index to yyyy-mm-dd
-    result_df.index = result_df.index.date
+    monthly_average_table_df.index = monthly_average_table_df.index.date
 
-    print(result_df.head(15))
-    result_df.to_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_monthly_averages.csv', encoding='utf-8')
+    print(monthly_average_table_df.head(15))
+    monthly_average_table_df.to_csv(rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_monthly_average_table_{current_date}_{state}.csv', encoding='utf-8')
+    return monthly_average_table_df
 
 
-def tgm_mk_analysis(sql_engine):
-    # Load daily average data
-    tgm_df = pd.read_csv(
-        r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_monthly_averages.csv',
-        index_col=0, encoding='utf-8'
-    )
-    tgm_df.index = pd.to_datetime(tgm_df.index)
+def tgm_mk_analysis(sql_engine,state):
 
-    # cut off the data for only past 2010
-    tgm_df = tgm_df[tgm_df.index.year <= 2010]
+    # run the monthly averaging function to get the monthly averages
+    monthly_average_table_df = monthly_average(sql_engine)
+    monthly_average_table_df.index = pd.to_datetime(monthly_average_table_df.index)
+
+    if state == "pre":
+        # cut off the data for only past 2010
+        monthly_average_table_df = monthly_average_table_df[monthly_average_table_df.index.year <= 2010]
+    if state == "post":
+        # cut off the data for only after 2010
+        monthly_average_table_df = monthly_average_table_df[monthly_average_table_df.index.year > 2010]
+    if state == "full":
+        # use the full data set
+        monthly_average_table_df = monthly_average_table_df
 
     def annual_slope_from_monthly(monthly_slopes, month_counts=None):
         """
@@ -423,8 +534,9 @@ def tgm_mk_analysis(sql_engine):
 
     
 
-    for site in tgm_df.columns:
-        site_series = tgm_df[site].dropna()
+    for site in monthly_average_table_df.columns:
+        site_series = monthly_average_table_df[site].dropna()
+        site_series = site_series[site_series >= 0]
         site_series.index = pd.to_datetime(site_series.index)
         site_series = pd.to_numeric(site_series, errors="coerce")
 
@@ -546,8 +658,9 @@ def tgm_mk_analysis(sql_engine):
     # add site stats
     site_stats = []
 
-    for site in tgm_df.columns:
-        site_series = tgm_df[site].dropna()
+    for site in monthly_average_table_df.columns:
+        site_series = monthly_average_table_df[site].dropna()
+        site_series = site_series[site_series >= 0]
         site_series.index = pd.to_datetime(site_series.index)
         site_series = pd.to_numeric(site_series, errors="coerce")
 
@@ -606,95 +719,102 @@ def tgm_mk_analysis(sql_engine):
         "slope", "p", "ANNUAL TREND"
     ]]
 
-    annual_results_df.to_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_annual_M-K_results_2025-10-07_only_up_to_2010.csv', index=False, encoding='utf-8')
+    annual_results_df.to_csv(rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_annual_M-K_results_{current_date}_{state}.csv', index=False, encoding='utf-8')
     # print(annual_results_df.head())
 
 
 def histogram():
-    # read in tgm annual results
-    # df = pd.read_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\hgee_active_tgm_hg_table.csv', encoding='utf-8')
+    # read in tgm mean concentrations
+    tgm_mean_df = pd.read_csv(rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_concentration_mean_values_{read_date}.csv', encoding='utf-8')
 
-    # read in daily results
-    df =  pd.read_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_daily_averages_2025-10-01.csv', index_col=0, encoding='utf-8')
+    logger.info(f"Dataframe shape: {tgm_mean_df.shape}")
 
-    # read in the tgm active table to grab the site and country information
-    sites_df = pd.read_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\hgee_active_tgm_hg_table.csv', encoding='utf-8')
+    # read in the country and continent information from the sites table
+    sql_data_query = """
+                    SELECT DISTINCT ON (site)
+                    site AS "site",
+                    country AS "country",
+                    continent AS "continent"
+                    FROM sites
+                    ORDER BY site;
+                    """
+    
+    try:
+        with sql_engine.connect() as conn:
+            sites_df = pd.read_sql_query(sql_data_query, conn)
+    except Exception as e:
+        logger.error(f"Error occurred while fetching site data: {e}")
 
-    flat_df = df.reset_index().melt(
-        id_vars=df.index.name,
-        var_name='site',
-        value_name='concentration'
-    )
+    "site","country","start_date","end_date","2010_mean","2015_mean","2020_mean","2024_mean","2010-2024_mean","min","percentile_25","percentile_50","percentile_75","max"
 
-    # remove nans from the flat_df
-    flat_df = flat_df.dropna(subset=['concentration'])
-
-    # Convert datetime to pandas datetime if possible
-    flat_df['datetime'] = pd.to_datetime(flat_df['datetime'], errors='coerce')
-
-    print(flat_df.head())
+    # keep only the site and 2010-2024_mean columns
+    tgm_mean_df = tgm_mean_df[["site", "pre_2010_mean", "2010-2024_mean", "full_mean"]]
 
     # Merge continent info into the flattened dataframe
-    df = flat_df.merge(sites_df[["site", "country", "Continent"]], on="site", how="left")
+    try:
+        df = tgm_mean_df.merge(sites_df[["site", "country", "continent"]], on="site", how="left")
+    except Exception as e:
+        logger.error(f"Error occurred while merging site data: {e}")
 
-    print (df.columns)
+    logger.info(f"Columns in merged dataframe: {df.columns.tolist()}")
 
     # Reorder columns
-    df = df[["datetime", "site", "country", "Continent", "concentration"]]
+    df = df[["site", "country", "continent", "pre_2010_mean", "2010-2024_mean", "full_mean"]]
 
-    print(df.head())
+    logger.info(f"First few rows of merged dataframe:")
+    logger.info(df.head())
 
     # print out any sites with no continent
-    missing_continent = df[df['Continent'].isna()]
-    print("Sites with no continent:")
-    print(missing_continent[['site', 'country']])
+    missing_continent = df[df['continent'].isna()]
+    logger.info("Sites with no continent:")
+    logger.info(missing_continent[['site', 'country']])
 
-    # # plot a histogram of the mean concentrations for each continent
-    # for continent in df['continent'].dropna().unique():
-    #     continent_df = df[df['continent'] == continent]
-    #     plt.figure(figsize=(10, 6))
+    # plot a histogram of the mean concentrations for each continent
+    for continent in df['continent'].dropna().unique():
+        continent_df = df[df['continent'] == continent]
+        plt.figure(figsize=(10, 6))
     
-    #     # Fixed bins of width 0.1 from 0 to 4
-    #     bins = np.arange(0, 4 + 0.1, 0.1)
+        # Fixed bins of width 0.1 from 0 to 4
+        bins = np.arange(0, 4 + 0.1, 0.1)
 
 
-    #     # Create histogram with percentage weights
-    #     n, bins, patches = plt.hist(
-    #         continent_df['mean_concentration'],
-    #         bins=bins,
-    #         color='skyblue',
-    #         edgecolor='black',
-    #         weights=np.ones_like(continent_df['mean_concentration']) / len(continent_df) * 100
-    #     )
+        # Create histogram with percentage weights
+        n, bins, patches = plt.hist(
+            continent_df['2010-2024_mean'],
+            bins=bins,
+            color='skyblue',
+            edgecolor='black',
+            weights=np.ones_like(continent_df['2010-2024_mean']) / len(continent_df) * 100
+        )
 
-    #     # Label each bar with percentage occurrence
-    #     for count, patch in zip(n, patches):
-    #         if count > 0:
-    #             plt.text(
-    #                 patch.get_x() + patch.get_width() / 2,
-    #                 count,
-    #                 f"{count:.1f}%",
-    #                 ha="center",
-    #                 va="bottom",
-    #                 fontsize=8
-    #             )
+        # Label each bar with percentage occurrence
+        for count, patch in zip(n, patches):
+            if count > 0:
+                plt.text(
+                    patch.get_x() + patch.get_width() / 2,
+                    count,
+                    f"{count:.1f}%",
+                    ha="center",
+                    va="bottom",
+                    fontsize=8
+                )
 
-    #     # ⚙️ Set fixed axes limits
-    #     plt.ylim(0, 50)  # Y axis from 0% to 50%
-    #     plt.xlim(0, 4)   # X axis from 0 to 4
+        # ⚙️ Set fixed axes limits
+        plt.ylim(0, 50)  # Y axis from 0% to 50%
+        plt.xlim(0, 4)   # X axis from 0 to 4
 
-    #     plt.title(f'TGM Mean Concentration Histogram - {continent}')
-    #     plt.xlabel('Mean Concentration (ng/m³)')
-    #     plt.ylabel('Percentage Occurrence (%)')
-    #     plt.grid(axis='y', alpha=0.75)
+        plt.title(f'TGM 2010-2024 Mean Concentration Histogram - {continent}')
+        plt.xlabel('Mean Concentration (ng/m³)')
+        plt.ylabel('Percentage Occurrence (%)')
+        plt.grid(axis='y', alpha=0.75)
 
-    #     out_dir = r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots'
-    #     outfile = os.path.join(out_dir, f"tgm_mean_concentration_histogram_{continent}.png")
-    #     plt.savefig(outfile)
-    #     plt.close()
+        out_dir = rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots'
+        outfile = os.path.join(out_dir, f"tgm_2010-2024_mean_concentration_histogram_{continent}.png")
+        plt.savefig(outfile)
+        plt.close()
 
 def table_check():
-    df = pd.read_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\wd_seasonal_M-K_results_2025-10-09.csv',encoding='utf-8')
+    df = pd.read_csv(rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\wd_seasonal_M-K_results_2025-10-09.csv',encoding='utf-8')
 
 #     cols_to_check = ["MEAN", "MIN", "MAX", "25TH", "75TH"]
 # # --- 1️⃣ Check for negative values ---
@@ -750,8 +870,8 @@ def table_check():
 
 def tgm_trend_cutoff_comparison(engine):
     # read in the tgm annual results
-    df_2010 = pd.read_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_annual_M-K_results_2025-10-07_only_up_to_2010.csv', encoding='utf-8')
-    df_full = pd.read_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_annual_M-K_results_2025-10-07_full_data_spans.csv', encoding='utf-8')
+    df_2010 = pd.read_csv(rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_annual_M-K_results_{read_date}_only_up_to_2010.csv', encoding='utf-8')
+    df_full = pd.read_csv(rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_annual_M-K_results_{read_date}_full_data_spans.csv', encoding='utf-8')
 
     # set the first column 'SITE' as the index for both dataframes
     df_2010.set_index('SITE', inplace=True)
@@ -843,7 +963,7 @@ def tgm_trend_cutoff_comparison(engine):
 
 
     # save the comparison dataframe to a csv file
-    comparison_df.to_csv(r'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_trend_upto_cutoff_comparison_2025-10-07.csv', encoding='utf-8')
+    comparison_df.to_csv(rf'\\econm3hwvfsp008.ncr.int.ec.gc.ca\arqp_data\Projects\OnGoing\Mercury\HGEE-Minamata\Results and Plots\tgm_trend_upto_cutoff_comparison_{current_date}.csv', encoding='utf-8')
     
 
 # Run the Gantt plotter
@@ -853,13 +973,13 @@ def tgm_trend_cutoff_comparison(engine):
 # table_pivot()
 
 # daily_averaging
-# daily_averaging()
+# daily_averaging(sql_engine)
 
 # Run the monthly averaging
 # monthly_average()
 
 # Run the TGM MK analysis
-# tgm_mk_analysis(sql_engine)
+tgm_mk_analysis(sql_engine,state="pre")
 
 # Run the histogram function
 # histogram()
@@ -868,4 +988,4 @@ def tgm_trend_cutoff_comparison(engine):
 # table_check()
 
 # do a trend cutoff comparison
-tgm_trend_cutoff_comparison(sql_engine)
+# tgm_trend_cutoff_comparison(sql_engine)
